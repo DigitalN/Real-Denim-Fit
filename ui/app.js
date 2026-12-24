@@ -573,9 +573,11 @@ function priceText(m) {
 
 function subRow(m, what) {
   const p = PRODUCTS.get(m.product_id);
+  // Other sizes are the row's own product, which is tagged already.
+  const stretch = what === "product" && m.stretch !== "rigid" ? ` <span class="tag">${STRETCH_TEXT[m.stretch]}</span>` : "";
   return `<div class="sub" data-open="${esc(m.product_id)}" data-size="${esc(m.size)}" style="cursor:pointer">
     <span class="pct ${closenessClass(m.closeness)}" style="font-size:1rem">${Math.round(m.closeness)}%</span>
-    <span>${what === "size" ? `Size ${esc(m.size)}` : `${esc(p.name)} · size ${esc(m.size)}`}<div class="offs">${offsText(m)}</div></span>
+    <span>${what === "size" ? `Size ${esc(m.size)}` : `${esc(p.name)} · size ${esc(m.size)}${stretch}`}<div class="offs">${offsText(m)}</div></span>
     <span class="price">${priceText(m)}</span>
   </div>`;
 }
@@ -809,7 +811,7 @@ async function renderProduct(id, size) {
   <div class="card">
     <div class="grid2">
       <p><b>Fabric weight</b><br>${p.fabric.weight_oz ? `${p.fabric.weight_oz} oz` : "not stated"}</p>
-      <p><b>Composition</b><br>${esc(compositionText(p.fabric))} (${p.fabric.composition ? `${d.elastane_percent}% elastane, ${STRETCH_TEXT[d.stretch]}` : `counted as ${STRETCH_TEXT[d.stretch]}`})</p>
+      <p><b>Composition</b><br>${esc(compositionText(p.fabric))}${d.elastane_percent > 0 ? ` (${d.elastane_percent}% elastane, ${STRETCH_TEXT[d.stretch]})` : ""}</p>
       <p><b>Sanforized</b><br>${p.fabric.sanforized === true ? "Yes" : p.fabric.sanforized === false ? "No (unsanforized)" : "The brand doesn't say"}</p>
       <p><b>As sold</b><br>${p.sold === "one-washed" ? "Already washed by the brand" : p.sold === "raw" ? "Raw (unwashed)" : "The brand doesn't say"}</p>
       <p><b>Finish</b><br>${{ raw: "Raw: never washed", rinsed: "Rinsed: washed once, not faded", washed: "Washed: faded on purpose at the factory" }[p.finish] || "Not clear from the brand's page"}</p>

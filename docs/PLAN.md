@@ -96,7 +96,7 @@ The app shows the usual name for the combination, such as "slim tapered". The wa
    | some | not stated | has the word "stretch" | stretch |
    | some | not stated | doesn't | not sure |
 
-   "Not sure" products are matched like stretch ones, with no ranking penalty, and marked "stretch: not sure".
+   "Not sure" products are matched like stretch ones, with no ranking penalty.
 7. **Brands sold in lengths** (Nudie's W32 L30/L32/L34): the app picks the shortest length that's at least your inseam.
 
 ### The starting ease table
@@ -112,7 +112,7 @@ Ease is garment minus body, shown flat in inches here, for rigid denim after its
 
 ## The results screen
 
-- **One row per cut,** showing its closest product and size. Each row shows the closeness and how far off each measurement is in your units, for example "86% · thigh +⅛″, knee −¼″", coloured from close to far. Opening a row lists the cut's other products, closest first, then its other sizes.
+- **One row per cut,** showing its closest product and size. Each row shows the closeness and how far off each measurement is in your units, for example "86% · thigh +⅛″, knee −¼″", coloured from close to far. Opening a row lists the cut's other products, closest first, then its other sizes. Products that are stretch are marked "stretch", and ones we can't tell "stretch: not sure", both on the row and in its list of other products.
 - **Without a reference pair,** a one-line note sits at the top: "Matched from your body and typical ease. Adding a pair you know makes this sharper."
 - **Filters:**
   - brand and price, where the **list price** is converted to your currency and shown as "about"
@@ -125,7 +125,7 @@ Ease is garment minus body, shown flat in inches here, for rigid denim after its
   - "Current products only", on by default
   - leg shape and rise
 - **Each product shows:**
-  - fabric, weight and composition, including elastane % and whether that makes it stretch, rigid or not sure
+  - fabric, weight and composition, and, where it contains elastane, the elastane % and whether the product is stretch, rigid or not sure
   - **sanforized** or not
   - **as-sold** and after-wash measurements side by side; after-wash figures worked out from shrinkage are labelled "estimated from the brand's shrinkage"
   - the brand's **tolerance**
