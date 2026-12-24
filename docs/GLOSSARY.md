@@ -20,7 +20,7 @@ _Avoid_: gender, category, department
 
 **Product**:
 One cut in one fabric: the thing someone buys, with its own sizes, list price and shrinkage.
-_Avoid_: item, SKU, jean
+_Avoid_: item, SKU, jean, variant
 
 **Size**:
 One size of a product, with the garment measurements the brand publishes for it. The same cut can measure differently in different fabrics.
@@ -35,7 +35,7 @@ What a brand asks for a product on its own store, in one currency, on the date i
 _Avoid_: MSRP, retail price, sale price
 
 **Stretch**:
-Describes a product whose fabric contains elastane. A product without any is **rigid**.
+Describes a product whose denim gives noticeably: it contains elastane and weighs under 16 oz. Every other product is **rigid**, including heavy denim with a little elastane. When the brand gives no weight and nothing else settles it, a product with elastane is **not sure**.
 _Avoid_: comfort, flex
 
 **Sanforized**:

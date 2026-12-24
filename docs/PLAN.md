@@ -39,7 +39,7 @@ The app shows the usual name for the combination, such as "slim tapered". The wa
 
 ### Reference pairs (optional, as many as you like, each with a name)
 
-- **Measured by you.** Button it, lay it flat and smooth it without stretching. Then measure flat:
+- **Measured by you.** Measure it after a wash and before wearing it again, because a worn waist measures bigger. Button it, lay it flat and smooth it without stretching. Then measure flat:
   - waist (the app doubles it), front rise, back rise and seat
   - thigh at the crotch and 2.5 cm (1″) below
   - knee at 30.5, 33 and 35.5 cm (12″, 13″, 14″) below the crotch, and halfway down the inseam; the tape stays on the leg and you read it at each mark
@@ -66,7 +66,7 @@ The app shows the usual name for the combination, such as "slim tapered". The wa
    - unknown shrinkage on a product that will shrink is marked "shrinkage unknown" and ranked after the rest
    - products with no measurements are left out
 
-   Waist stretch from wear isn't added to the numbers. Rigid products carry the note "the waist usually stretches about ½–1″ with wear".
+   Waist stretch from wear isn't added to the numbers. **Rigid** products, including heavy ones with a little elastane, carry the note "the waist usually stretches about ½–1″ with wear".
 2. **A target at each measuring point** ([ADR 0006](adr/0006-body-first-reference-pair-optional.md)). Every **target** is a range with an ideal middle:
    - **Where a reference pair has a reading:** the reading ±¼″ (0.5 cm), shifted by its nudges.
    - **Otherwise:** your body plus the ease your room calls for there, from the **ease table** below. Each brand's knee is compared with your leg reading at that brand's knee point.
@@ -86,7 +86,17 @@ The app shows the usual name for the combination, such as "slim tapered". The wa
    - The closeness shown for each measurement stays unweighted.
    - A measurement the brand doesn't publish shows "not published". When two matches are equally close, the one compared on more measurements comes first.
    - Matches from a brand that doesn't say where it measures are marked "approximate".
-6. **Stretch products** have every ease range 2 cm lower, measured around the body (1 cm flat), never below their minimum ease, which is 0.
+6. **Stretch products** have every ease range 2 cm lower, measured around the body (1 cm flat), never below their minimum ease, which is 0. Whether a product is **stretch** goes by its elastane, its **fabric weight** and, only when no weight is stated, its name:
+
+   | Elastane | Fabric weight | Product name | Counts as |
+   |---|---|---|---|
+   | none, or composition not stated | any | any | rigid |
+   | some | under 16 oz | any | stretch |
+   | some | 16 oz or more | any, even if it says "Stretch" | rigid |
+   | some | not stated | has the word "stretch" | stretch |
+   | some | not stated | doesn't | not sure |
+
+   "Not sure" products are matched like stretch ones, with no ranking penalty, and marked "stretch: not sure".
 7. **Brands sold in lengths** (Nudie's W32 L30/L32/L34): the app picks the shortest length that's at least your inseam.
 
 ### The starting ease table
@@ -111,11 +121,11 @@ Ease is garment minus body, shown flat in inches here, for rigid denim after its
   - **fabric weight** range
   - "Sanforized only", off by default
   - "Include washed denim", off by default, which adds products whose **finish** is washed (stonewashed, vintage wash, faded); raw and rinsed products always show
-  - "No stretch", off by default
+  - "No stretch", off by default, which hides stretch and "not sure" products and keeps rigid ones
   - "Current products only", on by default
   - leg shape and rise
 - **Each product shows:**
-  - fabric, weight and composition, including elastane %
+  - fabric, weight and composition, including elastane % and whether that makes it stretch, rigid or not sure
   - **sanforized** or not
   - **as-sold** and after-wash measurements side by side; after-wash figures worked out from shrinkage are labelled "estimated from the brand's shrinkage"
   - the brand's **tolerance**
