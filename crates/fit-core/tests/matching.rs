@@ -403,12 +403,62 @@ fn each_match_says_whether_its_product_is_stretch_rigid_or_not_sure() {
 fn not_sure_is_matched_with_the_stretch_ease_and_heavy_denim_with_the_rigid_ease() {
     let r = run(one_of_each_stretch_state(12.56), &profile(Room::Regular), &filters());
     let best = |cut: &str| &r.rows.iter().find(|r| r.cut == cut).unwrap().best;
-    // The same closeness and targets, so no ranking penalty either.
     assert_eq!(best("Not Sure").measurements, best("Stretch").measurements);
     assert_eq!(best("Not Sure").closeness, best("Stretch").closeness);
     assert_eq!(best("Not Sure").average, best("Stretch").average);
     assert_eq!(best("Heavy").measurements, best("Rigid").measurements);
     assert_ne!(best("Heavy").measurements, best("Stretch").measurements);
+}
+
+#[test]
+fn not_sure_has_no_ranking_penalty() {
+    // A waist near the middle of each target, so the thigh decides: the
+    // middle of its stretch target is 12.17".
+    let with = |id: &str, cut: &str, thigh: f64, elastane: f64, weight_oz: Option<f64>| {
+        let mut p = simple(id, cut, &[("32", thigh)]);
+        let waist = if elastane > 0.0 { 32.2 } else { 33.0 };
+        p.charts[0].sizes[0].measurements.insert(Waist, waist);
+        p.fabric.composition = common::stretch(elastane);
+        p.fabric.weight_oz = weight_oz;
+        p
+    };
+    let same_cut = |cut: &str| {
+        vec![
+            with("rigid", cut, 13.2, 0.0, Some(14.0)),
+            with("stretch", cut, 12.6, 2.0, Some(12.0)),
+            with("not-sure", cut, 12.17, 2.0, None),
+        ]
+    };
+    // Each product as its own cut, then all three in one cut.
+    let mut apart = same_cut("");
+    for p in &mut apart {
+        p.cut = p.id.clone();
+    }
+    let p = profile(Room::Regular);
+    let rows = run(apart, &p, &filters()).rows;
+    let order: Vec<&str> = rows.iter().map(|r| r.cut.as_str()).collect();
+    assert_eq!(order, ["not-sure", "stretch", "rigid"]);
+    assert!(rows[0].best.closeness > rows[1].best.closeness);
+    assert!(rows[1].best.closeness > rows[2].best.closeness);
+
+    let together = run(same_cut("One"), &p, &filters()).rows;
+    let row = &together[0];
+    let order: Vec<&str> = std::iter::once(&row.best)
+        .chain(&row.other_products)
+        .map(|m| m.product_id.as_str())
+        .collect();
+    assert_eq!(order, ["b/not-sure", "b/stretch", "b/rigid"]);
+
+    // An exact tie keeps the catalogue's order, whichever comes first.
+    for (first, second) in [(None, Some(12.0)), (Some(12.0), None)] {
+        let tied = vec![
+            with("a", "One", 12.17, 2.0, first),
+            with("b", "One", 12.17, 2.0, second),
+        ];
+        let rows = run(tied, &p, &filters()).rows;
+        assert_eq!(rows[0].best.product_id, "b/a");
+        assert_eq!(rows[0].other_products[0].product_id, "b/b");
+    }
 }
 
 #[test]

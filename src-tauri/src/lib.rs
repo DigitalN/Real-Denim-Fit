@@ -264,7 +264,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{data, details, read_state};
+    use super::{data, details, product_key, read_state};
     use serde_json::json;
 
     fn scratch(name: &str) -> std::path::PathBuf {
@@ -275,22 +275,17 @@ mod tests {
     }
 
     /// The screens take these from here instead of working them out again.
+    /// Names no product, so a catalogue refresh can't break it.
     #[test]
     fn product_details_carry_the_elastane_and_the_stretch_state() {
         let data = data();
-        let shown = |id: &str| {
-            let d = serde_json::to_value(details(&data, id).unwrap()).unwrap();
-            (d["elastane_percent"].clone(), d["stretch"].clone())
-        };
-        assert_eq!(shown("iron-heart/555-sst"), (json!(2.0), json!("rigid")));
-        assert_eq!(
-            shown("naked-and-famous/skinny-black-power-stretch"),
-            (json!(5.0), json!("stretch"))
-        );
-        assert_eq!(
-            shown("nudie/lean-dean-dry-japan-selvage"),
-            (json!(2.0), json!("not-sure"))
-        );
+        for brand in &data.catalogue.brands {
+            for (_, p) in brand.products() {
+                let d = details(&data, &product_key(&brand.id, &p.id)).unwrap();
+                assert_eq!(d.stretch, p.stretch_state(), "{}", p.id);
+                assert_eq!(d.elastane_percent, p.fabric.elastane_percent(), "{}", p.id);
+            }
+        }
     }
 
     #[test]

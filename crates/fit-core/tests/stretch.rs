@@ -87,33 +87,52 @@ fn every_name_brands_use_for_elastane_counts() {
     }
 }
 
-/// The products the rule was settled on, as they are in the built-in
-/// catalogue. A refresh that adds a missing weight can move one: check it
-/// against the table in docs/PLAN.md, then update this list.
+/// The products the rule was settled on, copied from the catalogue as it was
+/// on 24 December 2026, so a catalogue refresh can't break this.
 #[test]
-fn the_built_in_catalogue_gives_the_states_agreed() {
-    let (catalogue, _) = fit_core::embedded::load().unwrap();
-    let state = |key: &str| {
-        let (_, _, p) = catalogue.product(key).unwrap_or_else(|| panic!("no {key}"));
-        p.stretch_state()
-    };
-    for key in ["iron-heart/555-sst", "iron-heart/555-sst-blk"] {
-        assert_eq!(state(key), StretchState::Rigid, "{key}");
-    }
-    for key in [
-        "naked-and-famous/high-skinny-black-power-stretch",
-        "naked-and-famous/skinny-black-power-stretch",
-        "naked-and-famous/maudie-slub-nep-stretch",
-        "naked-and-famous/strong-guy-stretch-selvedge",
+fn the_products_the_rule_was_settled_on_get_the_states_agreed() {
+    use StretchState::*;
+    for (name, elastane, weight_oz, agreed) in [
+        // Iron Heart 555-sst and 555-sst-blk
+        ("21oz Shinayaka Selvedge Denim - Indigo", 2.0, Some(21.0), Rigid),
+        ("21oz Shinayaka Selvedge Denim - Black", 2.0, Some(21.0), Rigid),
+        // Naked & Famous High Skinny and Skinny, Maudie, Strong Guy
+        ("Black Power Stretch", 5.0, None, Stretch),
+        ("Slub Nep Stretch", 2.0, None, Stretch),
+        ("Stretch Selvedge", 2.0, None, Stretch),
+        // Nudie Lean Dean
+        ("Dry Japan Selvage", 2.0, None, NotSure),
     ] {
-        assert_eq!(state(key), StretchState::Stretch, "{key}");
+        assert_eq!(state(name, Some(elastane), weight_oz), agreed, "{name}");
     }
-    let not_sure: Vec<String> = catalogue
-        .brands
-        .iter()
-        .flat_map(|b| b.products().map(move |(_, p)| (b, p)))
-        .filter(|(_, p)| p.stretch_state() == StretchState::NotSure)
-        .map(|(b, p)| format!("{}/{}", b.id, p.id))
-        .collect();
-    assert_eq!(not_sure, ["nudie/lean-dean-dry-japan-selvage"]);
+}
+
+/// Holds whatever a catalogue refresh brings: it names no product.
+#[test]
+fn every_product_in_the_built_in_catalogue_gets_a_state_its_fabric_allows() {
+    let (catalogue, _) = fit_core::embedded::load().unwrap();
+    for (_, p) in catalogue.brands.iter().flat_map(|b| b.products()) {
+        let elastane = p.fabric.elastane_percent() > 0.0;
+        let allowed: &[StretchState] = match p.fabric.weight_oz {
+            _ if !elastane => &[StretchState::Rigid],
+            Some(oz) if oz < 16.0 => &[StretchState::Stretch],
+            Some(_) => &[StretchState::Rigid],
+            None => &[StretchState::Stretch, StretchState::NotSure],
+        };
+        assert!(
+            allowed.contains(&p.stretch_state()),
+            "{}: {:?}",
+            p.id,
+            p.stretch_state()
+        );
+    }
+}
+
+/// `ui/app.js` looks its words up by these.
+#[test]
+fn the_states_are_written_the_way_the_screens_read_them() {
+    let written = |s: StretchState| serde_json::to_value(s).unwrap();
+    assert_eq!(written(StretchState::Rigid), "rigid");
+    assert_eq!(written(StretchState::Stretch), "stretch");
+    assert_eq!(written(StretchState::NotSure), "not-sure");
 }
