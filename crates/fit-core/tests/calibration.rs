@@ -54,6 +54,36 @@ fn each_cut_lands_in_the_room_most_of_its_sizes_fall_in() {
     assert_eq!(slim_in_regular_share(&results), Some(0.0));
 }
 
+#[test]
+fn only_rigid_products_are_calibrated_including_heavy_ones_with_elastane() {
+    let with = |cut: &str, elastane: f64, weight_oz: Option<f64>| {
+        let mut p = product(
+            cut,
+            cut,
+            vec![chart(
+                ChartState::AsSold,
+                Unit::In,
+                vec![row("32", 32.0, &[(Waist, 33.0), (Thigh, 12.0)])],
+            )],
+        );
+        p.fabric.composition = stretch(elastane);
+        p.fabric.weight_oz = weight_oz;
+        p
+    };
+    let b = brand(
+        "b",
+        vec![
+            with("Heavy", 2.0, Some(21.0)),
+            with("Not Sure", 2.0, None),
+            with("Rigid", 0.0, Some(14.0)),
+            with("Stretch", 2.0, Some(12.0)),
+        ],
+    );
+    let results = calibrate(&catalogue(vec![b]), &ease(), &levis());
+    let cuts: Vec<&str> = results.iter().map(|r| r.cut.as_str()).collect();
+    assert_eq!(cuts, ["Heavy", "Rigid"]);
+}
+
 /// The plan's rule: if the cuts brands call slim mostly land in regular,
 /// the snug and regular ranges must move up (by PR, with the user's OK).
 #[test]

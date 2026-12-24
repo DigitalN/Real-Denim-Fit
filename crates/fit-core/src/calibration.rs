@@ -1,7 +1,8 @@
 //! The ease-table calibration: compares every cut with Levi's published
 //! body chart for its tag size (docs/research/ease.md, ADR 0009).
 //!
-//! For each rigid product and size, the thigh and seat ease (after the
+//! For each rigid product (heavy ones with a little elastane included, not
+//! the ones we're not sure about) and size, the thigh and seat ease (after the
 //! first wash, garment minus Levi's body for that tag size) is placed in a
 //! room using the ease table. A cut lands in the room most of its sizes
 //! fall in. If the cuts brands call slim mostly land in regular, the snug
@@ -12,7 +13,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::after_wash::after_wash;
-use crate::catalogue::{Catalogue, Measurement, Source};
+use crate::catalogue::{Catalogue, Measurement, Source, StretchState};
 use crate::ease::EaseTable;
 use crate::profile::Room;
 
@@ -91,7 +92,7 @@ pub fn calibrate(catalogue: &Catalogue, ease: &EaseTable, body: &BodyChart) -> V
             let mut thigh: BTreeMap<Landing, usize> = BTreeMap::new();
             let mut seat: BTreeMap<Landing, usize> = BTreeMap::new();
             let mut eases = vec![];
-            for p in cut.products.iter().filter(|p| !p.is_stretch()) {
+            for p in cut.products.iter().filter(|p| p.stretch_state() == StretchState::Rigid) {
                 let Some(w) = after_wash(brand, p) else { continue };
                 for s in &w.sizes {
                     let Some(b) = body_for(s.waist_tag) else { continue };

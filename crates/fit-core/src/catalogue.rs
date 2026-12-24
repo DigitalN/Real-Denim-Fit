@@ -251,9 +251,34 @@ pub struct Fibre {
     pub percent: f64,
 }
 
-/// Fibres that make a fabric stretch. Brands write elastane as
-/// polyurethane, spandex or Lycra too.
+/// The fibres counted as elastane. Brands write it as polyurethane, spandex
+/// or Lycra too.
 const STRETCH_FIBRES: [&str; 5] = ["elastane", "polyurethane", "spandex", "lycra", "pu"];
+
+/// Denim this heavy or heavier is rigid even with some elastane, in ounces.
+const RIGID_FROM_OZ: f64 = 16.0;
+
+/// Whether a product's denim gives noticeably. This is the only place it's
+/// worked out: matching, the filters and the screens all read it from here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum StretchState {
+    /// No elastane (or no composition stated), or heavy denim with some.
+    Rigid,
+    /// Some elastane, and under 16 oz or, with no weight stated, called
+    /// stretch in the product's name.
+    Stretch,
+    /// Some elastane, but neither the weight nor the name says more.
+    NotSure,
+}
+
+impl StretchState {
+    /// Whether matching uses the ease table's stretch rule. "Not sure" does
+    /// too, so a pair that might give isn't left out as too tight.
+    pub fn uses_stretch_ease(self) -> bool {
+        self != StretchState::Rigid
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Fabric {
@@ -263,7 +288,8 @@ pub struct Fabric {
 }
 
 impl Fabric {
-    /// The percentage of stretch fibre, 0 for rigid or unknown.
+    /// The percentage of elastane, 0 for none or when the composition isn't
+    /// stated.
     pub fn elastane_percent(&self) -> f64 {
         self.composition
             .iter()
@@ -335,8 +361,22 @@ pub struct Product {
 }
 
 impl Product {
-    pub fn is_stretch(&self) -> bool {
-        self.fabric.elastane_percent() > 0.0
+    /// A stated weight always wins over the name.
+    pub fn stretch_state(&self) -> StretchState {
+        if self.fabric.elastane_percent() <= 0.0 {
+            return StretchState::Rigid;
+        }
+        match self.fabric.weight_oz {
+            Some(oz) if oz >= RIGID_FROM_OZ => StretchState::Rigid,
+            Some(_) => StretchState::Stretch,
+            None if self.name_says_stretch() => StretchState::Stretch,
+            None => StretchState::NotSure,
+        }
+    }
+    fn name_says_stretch(&self) -> bool {
+        self.name
+            .split(|c: char| !c.is_alphanumeric())
+            .any(|word| word.eq_ignore_ascii_case("stretch"))
     }
     pub fn is_current(&self) -> bool {
         self.status == Status::Current

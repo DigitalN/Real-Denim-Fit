@@ -550,12 +550,15 @@ function offsText(match) {
   return offs.length ? offs.join(", ") : `<span class="c-close">on target everywhere it's compared</span>`;
 }
 
+// Rust works out which of these a product is.
+const STRETCH_TEXT = { rigid: "rigid", stretch: "stretch", "not-sure": "stretch: not sure" };
+
 function matchTags(m) {
   const tags = [];
   if (m.basis === "shrinkage-unknown") tags.push(["shrinkage unknown", true]);
   if (m.basis === "from-shrinkage") tags.push(["after wash estimated from the brand's shrinkage", false]);
   if (m.approximate) tags.push(["approximate", true]);
-  if (m.stretch) tags.push(["stretch", false]);
+  if (m.stretch !== "rigid") tags.push([STRETCH_TEXT[m.stretch], false]);
   if (!m.on_brands_site) tags.push(["no longer on the brand's site", true]);
   if (!m.fits_shape_and_rise) tags.push([`${m.leg_shape || "leg shape unknown"}, ${m.rise ? `${m.rise} rise` : "rise unknown"}`, false]);
   return `<div class="tags">${tags.map(([t, warn]) => `<span class="tag ${warn ? "warn" : ""}">${esc(t)}</span>`).join("")}</div>`;
@@ -570,9 +573,11 @@ function priceText(m) {
 
 function subRow(m, what) {
   const p = PRODUCTS.get(m.product_id);
+  // Other sizes are the row's own product, which is tagged already.
+  const stretch = what === "product" && m.stretch !== "rigid" ? ` <span class="tag">${STRETCH_TEXT[m.stretch]}</span>` : "";
   return `<div class="sub" data-open="${esc(m.product_id)}" data-size="${esc(m.size)}" style="cursor:pointer">
     <span class="pct ${closenessClass(m.closeness)}" style="font-size:1rem">${Math.round(m.closeness)}%</span>
-    <span>${what === "size" ? `Size ${esc(m.size)}` : `${esc(p.name)} · size ${esc(m.size)}`}<div class="offs">${offsText(m)}</div></span>
+    <span>${what === "size" ? `Size ${esc(m.size)}` : `${esc(p.name)} · size ${esc(m.size)}${stretch}`}<div class="offs">${offsText(m)}</div></span>
     <span class="price">${priceText(m)}</span>
   </div>`;
 }
@@ -788,9 +793,6 @@ async function renderProduct(id, size) {
   const eff = effective[chartIndex];
   const estimated = washed && washed.basis === "from-shrinkage";
   const shown = (m, v) => (v === undefined || v === null ? null : shownValue(m, v));
-  const elastane = (p.fabric.composition || [])
-    .filter((f) => ["elastane", "polyurethane", "spandex", "lycra", "pu"].includes(f.fibre.toLowerCase()))
-    .reduce((a, f) => a + f.percent, 0);
   const lp = p.list_price;
   const converted = lp ? priceText({ product_id: id, price: convertPrice(lp) }) : "";
   const pointFor = (m) => {
@@ -809,7 +811,7 @@ async function renderProduct(id, size) {
   <div class="card">
     <div class="grid2">
       <p><b>Fabric weight</b><br>${p.fabric.weight_oz ? `${p.fabric.weight_oz} oz` : "not stated"}</p>
-      <p><b>Composition</b><br>${esc(compositionText(p.fabric))}${elastane > 0 ? ` (${elastane}% elastane: stretch)` : ""}</p>
+      <p><b>Composition</b><br>${esc(compositionText(p.fabric))}${d.elastane_percent > 0 ? ` (${d.elastane_percent}% elastane, ${STRETCH_TEXT[d.stretch]})` : ""}</p>
       <p><b>Sanforized</b><br>${p.fabric.sanforized === true ? "Yes" : p.fabric.sanforized === false ? "No (unsanforized)" : "The brand doesn't say"}</p>
       <p><b>As sold</b><br>${p.sold === "one-washed" ? "Already washed by the brand" : p.sold === "raw" ? "Raw (unwashed)" : "The brand doesn't say"}</p>
       <p><b>Finish</b><br>${{ raw: "Raw: never washed", rinsed: "Rinsed: washed once, not faded", washed: "Washed: faded on purpose at the factory" }[p.finish] || "Not clear from the brand's page"}</p>
@@ -819,7 +821,7 @@ async function renderProduct(id, size) {
       <p><b>List price</b><br>${lp ? `${Units.money(lp.amount, lp.currency)}${lp.currency !== S.settings.currency && converted ? ` (${converted})` : ""}<br><span class="small muted">seen ${esc(lp.seen)} on <a href="${esc(lp.url)}" target="_blank" rel="noopener">the brand's site</a></span>` : "not published"}</p>
       <p><b>Brand page</b><br><a href="${esc(p.url)}" target="_blank" rel="noopener">See it on ${esc(brand.name)}'s site</a></p>
     </div>
-    ${elastane === 0 ? `<p class="hint">Rigid denim: the waist usually stretches about ½–1″ with wear. That isn't added to the numbers.</p>` : ""}
+    ${d.stretch === "rigid" ? `<p class="hint">Rigid denim: the waist usually stretches about ½–1″ with wear. That isn't added to the numbers.</p>` : ""}
   </div>
   ${current ? `
   <div class="card">

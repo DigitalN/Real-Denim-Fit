@@ -29,7 +29,7 @@
     }
   },
   "stretch": {
-    "about": "Stretch products: every range 2 cm lower measured around the body (1 cm flat), never below the minimum, and a minimum ease of 0. Decided with the user on 20 November 2026.",
+    "about": "Stretch products, and ones we're not sure about (docs/PLAN.md says which): every range 2 cm lower measured around the body (1 cm flat), never below the minimum, and a minimum ease of 0. Decided with the user on 20 November 2026, and which products count on 24 December 2026.",
     "range_shift": { "value": -1.0, "unit": "cm" },
     "minimum": { "value": 0.0, "unit": "cm" },
     "quality": "best estimate",

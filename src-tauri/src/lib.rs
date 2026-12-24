@@ -10,7 +10,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use fit_core::after_wash::{after_wash, Washed};
-use fit_core::catalogue::{product_key, Brand, Catalogue, ChartState, Cut, Effective, Product};
+use fit_core::catalogue::{product_key, Brand, Catalogue, ChartState, Cut, Effective, Product, StretchState};
 use fit_core::ease::EaseTable;
 use fit_core::matching::{find_matches_prepared, pair_readings, prepare, Filters, Prepared, Results};
 use fit_core::pair_ease::{pair_ease, PairEase};
@@ -190,6 +190,8 @@ pub struct ProductDetails {
     /// Each chart's conventions, measuring points and tolerance, with what
     /// it inherits from the brand filled in.
     effective: Vec<Effective>,
+    elastane_percent: f64,
+    stretch: StretchState,
     washed: Option<Washed>,
 }
 
@@ -212,6 +214,8 @@ pub fn details(data: &Data, product_id: &str) -> Result<ProductDetails, String> 
         line: cut.line,
         product: product.clone(),
         effective: product.charts.iter().map(|c| c.effective(brand)).collect(),
+        elastane_percent: product.fabric.elastane_percent(),
+        stretch: product.stretch_state(),
         washed: after_wash(brand, product),
     })
 }
@@ -260,7 +264,7 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::read_state;
+    use super::{data, details, product_key, read_state};
     use serde_json::json;
 
     fn scratch(name: &str) -> std::path::PathBuf {
@@ -268,6 +272,20 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         dir
+    }
+
+    /// The screens take these from here instead of working them out again.
+    /// Names no product, so a catalogue refresh can't break it.
+    #[test]
+    fn product_details_carry_the_elastane_and_the_stretch_state() {
+        let data = data();
+        for brand in &data.catalogue.brands {
+            for (_, p) in brand.products() {
+                let d = details(&data, &product_key(&brand.id, &p.id)).unwrap();
+                assert_eq!(d.stretch, p.stretch_state(), "{}", p.id);
+                assert_eq!(d.elastane_percent, p.fabric.elastane_percent(), "{}", p.id);
+            }
+        }
     }
 
     #[test]
