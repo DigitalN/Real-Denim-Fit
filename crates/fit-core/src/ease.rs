@@ -47,7 +47,7 @@ pub struct StretchRule {
     pub about: String,
     /// Added to every range, flat.
     pub range_shift: Quantity,
-    /// The minimum ease for stretch products, flat.
+    /// The minimum ease under this rule, flat.
     pub minimum: Quantity,
     pub quality: String,
     pub sources: Vec<String>,
@@ -80,7 +80,8 @@ impl EaseTable {
     }
 
     /// The least ease a pair needs at this point, flat cm. `None` for points
-    /// the table doesn't cover.
+    /// the table doesn't cover. `stretch` picks the stretch rule: see
+    /// `StretchState::uses_stretch_ease`.
     pub fn minimum(&self, m: Measurement, stretch: bool) -> Option<f64> {
         let point = self.points.get(&m)?;
         Some(if stretch {
@@ -90,8 +91,8 @@ impl EaseTable {
         })
     }
 
-    /// The ease a room calls for at this point, flat cm. Stretch products
-    /// have every range shifted down, never below their minimum.
+    /// The ease a room calls for at this point, flat cm. With `stretch`,
+    /// every range is shifted down, never below the stretch minimum.
     pub fn range(&self, m: Measurement, room: Room, stretch: bool) -> Option<Ease> {
         let point = self.points.get(&m)?;
         let r = point.range(room);

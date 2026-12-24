@@ -6,7 +6,9 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::after_wash::{after_wash, Basis, Washed, WashedSize};
-use crate::catalogue::{product_key, Brand, Catalogue, Cut, Finish, KneePoint, Line, Measurement, Product, ThighPoint};
+use crate::catalogue::{
+    product_key, Brand, Catalogue, Cut, Finish, KneePoint, Line, Measurement, Product, StretchState, ThighPoint,
+};
 use crate::classify::{leg_shape, rises, RiseEntry};
 use crate::closeness::closeness;
 use crate::ease::EaseTable;
@@ -36,6 +38,7 @@ pub struct Filters {
     pub weight_min: Option<f64>,
     pub weight_max: Option<f64>,
     pub sanforized_only: bool,
+    /// Keep only rigid products: hides stretch and "not sure".
     pub no_stretch: bool,
     /// Show products whose finish is washed (faded at the factory).
     pub include_washed: bool,
@@ -100,7 +103,7 @@ pub struct Match {
     pub fits_shape_and_rise: bool,
     pub basis: Basis,
     pub approximate: bool,
-    pub stretch: bool,
+    pub stretch: StretchState,
     pub on_brands_site: bool,
     /// The list price in your currency, about.
     pub price: Option<f64>,
@@ -259,7 +262,7 @@ fn passes_product_filters(brand: &Brand, product: &Product, price: Option<f64>, 
     if f.sanforized_only && product.fabric.sanforized != Some(true) {
         return false;
     }
-    if f.no_stretch && product.is_stretch() {
+    if f.no_stretch && product.stretch_state() != StretchState::Rigid {
         return false;
     }
     if !f.include_washed && product.finish == Some(Finish::Washed) {
@@ -339,8 +342,8 @@ pub fn find_matches_prepared(
             continue;
         }
         let points = Points::resolve(washed.thigh_point, washed.knee_point, washed.approximate);
-        let stretch = product.is_stretch();
-        let set = targets(profile, pair.as_ref(), ease, points, stretch);
+        let stretch = product.stretch_state();
+        let set = targets(profile, pair.as_ref(), ease, points, stretch.uses_stretch_ease());
 
         let mut candidates: Vec<usize> = (0..washed.sizes.len())
             .filter(|i| {
